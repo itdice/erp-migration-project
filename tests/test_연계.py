@@ -220,5 +220,64 @@ class OrderErrorTest(unittest.TestCase):
         self.assertIn("order_id", self.log_lines()[0], "로그의 사유")
 
 
+def screen_totals(html):
+    """IT-001 — GET / 본문의 합계(tfoot) 행에서 칸의 글자를 꺼낸다."""
+    tfoot = re.search(r"<tfoot>(.*?)</tfoot>", html, re.S)
+    if not tfoot:
+        return []
+    return [re.sub(r"<[^>]+>", "", cell).strip() for cell in re.findall(r"<td[^>]*>(.*?)</td>", tfoot.group(1), re.S)]
+
+
+# 조회 조건(query), 나와야 할 주문번호, 합계 행(건수 · 주문금액 · 할인율 칸 · 할인금액 · 정산금액).
+# 전체·완료·취소·11-03 하루·빈 기간은 검사기준 MT-01의 값이고, 나머지는 표본 4건(UI-001.html)의 값을 더한 것이다.
+QUERY_CASES = [
+    ("전체", "", ["O1001", "O1002", "O1003", "O1004"], ["합계 (4건)", "341,005", "", "15,101", "235,904"]),
+    ("완료", "?status=COMPLETED", ["O1001", "O1002", "O1004"], ["합계 (3건)", "251,005", "", "15,101", "235,904"]),
+    ("취소", "?status=CANCELLED", ["O1003"], ["합계 (1건)", "90,000", "", "0", "0"]),
+    ("11-03 하루", "?from=2026-11-03&to=2026-11-03", ["O1003"], ["합계 (1건)", "90,000", "", "0", "0"]),
+    ("11-02~11-03", "?from=2026-11-02&to=2026-11-03", ["O1002", "O1003"], ["합계 (2건)", "240,000", "", "15,000", "135,000"]),
+    ("시작일만", "?from=2026-11-04", ["O1004"], ["합계 (1건)", "1,005", "", "101", "904"]),
+    ("종료일만", "?to=2026-11-01", ["O1001"], ["합계 (1건)", "100,000", "", "0", "100,000"]),
+    ("기간과 상태", "?from=2026-11-01&to=2026-11-03&status=COMPLETED", ["O1001", "O1002"], ["합계 (2건)", "250,000", "", "15,000", "235,000"]),
+    ("빈 기간", "?from=2026-09-30&to=2026-10-01", [], ["합계 (0건)", "0", "", "0", "0"]),
+]
+
+
+class ScreenQueryTest(unittest.TestCase):
+    """IT-01 보조 — 조회 조건과 합계 행. 검사기준 7건 밖의 확인이며 MT-01(사람의 관찰)을 대신하지 않는다."""
+
+    setUp = OrderErrorTest.setUp
+    stop_server = OrderErrorTest.stop_server
+    wait_for_server = OrderErrorTest.wait_for_server
+    row_counts = OrderErrorTest.row_counts
+    post = OrderErrorTest.post
+    post_sample_orders = OrderErrorTest.post_sample_orders
+
+    def get_screen(self, query):
+        status, html = http_request(self.base_url + "/" + query)
+        self.assertEqual(status, 200, "GET 응답 코드")
+        return html
+
+    def test_IT_01_supplement_date_range_and_status_filter_rows(self):
+        """IT-01 보조 — 주문일 범위(양 끝 포함)와 주문상태로 거른 행 (RFP-01)."""
+        self.post_sample_orders()
+        for name, query, order_ids, _ in QUERY_CASES:
+            with self.subTest(name):
+                rows = screen_rows(self.get_screen(query))
+                expected = order_ids or ["조회된 주문이 없습니다."]
+                self.assertEqual([row[0] for row in rows], expected, "나온 주문")
+
+        status, html = http_request(self.base_url + "/?from=2026-11-03&to=2026-11-01")
+        self.assertEqual(status, 400, "시작일이 종료일보다 뒤")
+        self.assertIn("조회 기간을 확인해 주세요.", html)
+
+    def test_IT_01_supplement_total_row_keeps_cancelled_amount_and_zero_settlement(self):
+        """IT-01 보조 — 합계 행: 주문금액에 취소 원금 포함, 할인·정산은 0원 반영 (M-02 안건 1)."""
+        self.post_sample_orders()
+        for name, query, _, totals in QUERY_CASES:
+            with self.subTest(name):
+                self.assertEqual(screen_totals(self.get_screen(query)), totals, "합계 행")
+
+
 if __name__ == "__main__":
     unittest.main()
