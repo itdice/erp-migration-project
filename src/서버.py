@@ -23,6 +23,8 @@ DEFAULT_DB = Path(__file__).resolve().parent.parent / "실행" / "erp.sqlite3"
 DEFAULT_ERROR_LOG = Path(__file__).resolve().parent.parent / "실행" / "연계오류.log"
 REQUIRED_FIELDS = ("order_id", "order_date", "amount", "discount_bps", "status")
 STATUS_LABELS = {"COMPLETED": "완료", "CANCELLED": "취소"}
+# 조회 표에만 쓴다. 조회 선택지는 STATUS_LABELS 그대로다 (CR-001, SPEC-002 v2).
+TABLE_STATUS_LABELS = {**STATUS_LABELS, "CANCELLED": "취소(정산 제외)"}
 
 PAGE_TEMPLATE = """<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><title>UI-001 주문정산관리</title>
@@ -73,7 +75,7 @@ def render_table(result):
         "<tr>"
         f'<td class="txt">{escape(row["order_id"])}</td>'
         f'<td class="txt">{escape(row["order_date"])}</td>'
-        f'<td class="txt">{escape(STATUS_LABELS.get(row["status"], row["status"]))}</td>'
+        f'<td class="txt">{escape(TABLE_STATUS_LABELS.get(row["status"], row["status"]))}</td>'
         f'<td class="num">{row["amount"]:,}</td>'
         f'<td class="num">{format_rate(row["discount_bps"])}</td>'
         f'<td class="num">{row["discount_amount"]:,}</td>'
