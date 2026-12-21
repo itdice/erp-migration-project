@@ -80,3 +80,4 @@ id: SPEC-002
 - [src/서버.py](../../src/서버.py) render_table()·render_page()·do_GET() — @[2ec9411](https://github.com/itdice/erp-migration-project/commit/2ec9411) (이름 영문화)
 - [src/조회.py](../../src/조회.py) query_orders() — @[c5f7642](https://github.com/itdice/erp-migration-project/commit/c5f7642) (주문일 열)
 - [src/서버.py](../../src/서버.py) render_table() — @[c5f7642](https://github.com/itdice/erp-migration-project/commit/c5f7642) (주문일 열)
+- [src/서버.py](../../src/서버.py) render_table() — @[22cf9a3](https://github.com/itdice/erp-migration-project/commit/22cf9a3a1b05bc4035d05eb1d3f09989a46b9405) (CR-001, [SPEC-002 v2](SPEC-002_v2.md) ⑥, 병합 `a8db59e`)
