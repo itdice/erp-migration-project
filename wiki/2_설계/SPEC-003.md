@@ -2,7 +2,7 @@
 id: SPEC-003
 요구: REQ-003
 근거: M-03 안건1·안건2 (IT기획팀장 한지우, 2026-11-12)
-상태: 승인
+상태: 구현됨
 ---
 
 # SPEC-003 외부 주문시스템 연계
@@ -78,4 +78,6 @@ id: SPEC-003
 
 ## ⑨ 구현
 
-→ 파일·함수·커밋: (4교시 /wiki-link에서 채움)
+→ 파일·함수·커밋:
+
+- [src/저장.py](../../src/저장.py) 저장()·_지금() — @[0b88d7d](https://github.com/itdice/erp-migration-project/commit/0b88d7d)

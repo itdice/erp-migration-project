@@ -2,7 +2,7 @@
 id: SPEC-002
 요구: REQ-002
 근거: M-02 안건1·안건2 (회계팀장 박서연, 2026-11-11)
-상태: 승인
+상태: 구현됨
 ---
 
 # SPEC-002 취소 주문 처리
@@ -70,4 +70,8 @@ id: SPEC-002
 
 ## ⑨ 구현
 
-→ 파일·함수·커밋: (4교시 /wiki-link에서 채움)
+→ 파일·함수·커밋:
+
+- [src/정산.py](../../src/정산.py) 정산() — @[0b88d7d](https://github.com/itdice/erp-migration-project/commit/0b88d7d)
+- [src/조회.py](../../src/조회.py) 조회() — @[0b88d7d](https://github.com/itdice/erp-migration-project/commit/0b88d7d)
+- [src/서버.py](../../src/서버.py) 표()·화면()·do_GET() — @[0b88d7d](https://github.com/itdice/erp-migration-project/commit/0b88d7d)

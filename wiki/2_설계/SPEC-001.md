@@ -2,7 +2,7 @@
 id: SPEC-001
 요구: REQ-001
 근거: M-01 안건1·안건2 (회계팀장 박서연, 2026-11-10)
-상태: 승인
+상태: 구현됨
 ---
 
 # SPEC-001 주문 조회 및 정산금액 계산
@@ -74,4 +74,8 @@ id: SPEC-001
 
 ## ⑨ 구현
 
-→ 파일·함수·커밋: (4교시 /wiki-link에서 채움)
+→ 파일·함수·커밋:
+
+- [src/정산.py](../../src/정산.py) 정산() — @[0b88d7d](https://github.com/itdice/erp-migration-project/commit/0b88d7d)
+- [src/조회.py](../../src/조회.py) 조회() — @[0b88d7d](https://github.com/itdice/erp-migration-project/commit/0b88d7d)
+- [src/서버.py](../../src/서버.py) 기간확인()·할인율표시()·표()·화면()·do_GET()·서버만들기()·main() — @[0b88d7d](https://github.com/itdice/erp-migration-project/commit/0b88d7d)
