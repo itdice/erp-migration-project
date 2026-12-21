@@ -5,70 +5,70 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 
-from src.저장 import 저장
+from src.저장 import save_order
 
-루트 = Path(__file__).resolve().parent.parent
-DB_정의 = 루트 / "wiki" / "2_설계" / "DB-001.sql"
-시험DB_폴더 = 루트 / "실행" / "시험"
+ROOT = Path(__file__).resolve().parent.parent
+DB_SCHEMA = ROOT / "wiki" / "2_설계" / "DB-001.sql"
+TEST_DB_DIR = ROOT / "실행" / "시험"
 
 O1004 = {"order_id": "O1004", "order_date": "2026-11-04", "amount": 1005, "discount_bps": 1000, "status": "COMPLETED"}
 
 
-class 저장시험(unittest.TestCase):
+class SaveOrderTest(unittest.TestCase):
     def setUp(self):
         # 시험마다 새 DB를 만든다. 기존 파일은 지우거나 다시 쓰지 않는다.
-        시험DB_폴더.mkdir(parents=True, exist_ok=True)
-        self.DB경로 = Path(tempfile.mkdtemp(prefix="ut03-", dir=시험DB_폴더)) / "시험.sqlite3"
-        self.SQL_실행(DB_정의.read_text(encoding="utf-8"))
+        TEST_DB_DIR.mkdir(parents=True, exist_ok=True)
+        self.db_path = Path(tempfile.mkdtemp(prefix="ut03-", dir=TEST_DB_DIR)) / "시험.sqlite3"
+        self.run_sql(DB_SCHEMA.read_text(encoding="utf-8"))
 
-    def SQL_실행(self, sql):
-        with closing(sqlite3.connect(self.DB경로)) as 연결:
-            연결.executescript(sql)
+    def run_sql(self, sql):
+        with closing(sqlite3.connect(self.db_path)) as conn:
+            conn.executescript(sql)
 
-    def 행(self):
-        with closing(sqlite3.connect(self.DB경로)) as 연결:
-            주문행 = 연결.execute(
+    def fetch_rows(self):
+        with closing(sqlite3.connect(self.db_path)) as conn:
+            order_rows = conn.execute(
                 "SELECT order_id, order_date, amount, discount_bps, status, received_at FROM TB_ORDER ORDER BY order_id"
             ).fetchall()
-            정산행 = 연결.execute(
+            settlement_rows = conn.execute(
                 "SELECT order_id, discount_amount, net_amount, settled_at FROM TB_SETTLEMENT ORDER BY order_id"
             ).fetchall()
-        return 주문행, 정산행
+        return order_rows, settlement_rows
 
-    def 행수(self):
-        주문행, 정산행 = self.행()
-        return len(주문행), len(정산행)
+    def row_counts(self):
+        order_rows, settlement_rows = self.fetch_rows()
+        return len(order_rows), len(settlement_rows)
 
-    def test_UT_03_중복_주문번호는_기존_행을_유지한다(self):
+    def test_UT_03_duplicate_order_id_keeps_existing_rows(self):
         """UT-03 — 같은 order_id 2회 저장."""
-        self.assertEqual(self.행수(), (0, 0), "저장 전 (TB_ORDER, TB_SETTLEMENT)")
+        self.assertEqual(self.row_counts(), (0, 0), "저장 전 (TB_ORDER, TB_SETTLEMENT)")
 
-        저장(self.DB경로, dict(O1004))
+        save_order(self.db_path, dict(O1004))
 
-        self.assertEqual(self.행수(), (1, 1), "첫 저장 후 (TB_ORDER, TB_SETTLEMENT)")
-        주문행, 정산행 = self.행()
-        self.assertEqual(주문행[0][:5], ("O1004", "2026-11-04", 1005, 1000, "COMPLETED"))
-        self.assertEqual(정산행[0][:3], ("O1004", 101, 904))
-        self.assertTrue(주문행[0][5], "수신 시각")
-        self.assertTrue(정산행[0][3], "정산 시각")
+        self.assertEqual(self.row_counts(), (1, 1), "첫 저장 후 (TB_ORDER, TB_SETTLEMENT)")
+        order_rows, settlement_rows = self.fetch_rows()
+        self.assertEqual(order_rows[0][:5], ("O1004", "2026-11-04", 1005, 1000, "COMPLETED"))
+        self.assertEqual(settlement_rows[0][:3], ("O1004", 101, 904))
+        self.assertTrue(order_rows[0][5], "수신 시각")
+        self.assertTrue(settlement_rows[0][3], "정산 시각")
 
         with self.assertRaises(sqlite3.IntegrityError):
-            저장(self.DB경로, {**O1004, "amount": 2000})
+            save_order(self.db_path, {**O1004, "amount": 2000})
 
-        self.assertEqual(self.행(), (주문행, 정산행), "중복 저장 뒤에도 기존 행과 값 유지")
+        self.assertEqual(self.fetch_rows(), (order_rows, settlement_rows), "중복 저장 뒤에도 기존 행과 값 유지")
 
-    def test_UT_03_정산_저장이_실패하면_주문도_남지_않는다(self):
+    def test_UT_03_settlement_failure_leaves_no_order(self):
         """UT-03 — 정산 저장 중 강제 실패."""
-        self.SQL_실행(
+        self.run_sql(
             "CREATE TRIGGER 정산저장_강제실패 BEFORE INSERT ON TB_SETTLEMENT "
             "BEGIN SELECT RAISE(ABORT, '강제 실패'); END;"
         )
-        self.assertEqual(self.행수(), (0, 0), "저장 전 (TB_ORDER, TB_SETTLEMENT)")
+        self.assertEqual(self.row_counts(), (0, 0), "저장 전 (TB_ORDER, TB_SETTLEMENT)")
 
         with self.assertRaisesRegex(sqlite3.DatabaseError, "강제 실패"):
-            저장(self.DB경로, dict(O1004))
+            save_order(self.db_path, dict(O1004))
 
-        self.assertEqual(self.행수(), (0, 0), "실패 후 (TB_ORDER, TB_SETTLEMENT)")
+        self.assertEqual(self.row_counts(), (0, 0), "실패 후 (TB_ORDER, TB_SETTLEMENT)")
 
 
 if __name__ == "__main__":
