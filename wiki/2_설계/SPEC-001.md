@@ -79,3 +79,6 @@ id: SPEC-001
 - [src/정산.py](../../src/정산.py) 정산() — @[0b88d7d](https://github.com/itdice/erp-migration-project/commit/0b88d7d)
 - [src/조회.py](../../src/조회.py) 조회() — @[0b88d7d](https://github.com/itdice/erp-migration-project/commit/0b88d7d)
 - [src/서버.py](../../src/서버.py) 기간확인()·할인율표시()·표()·화면()·do_GET()·서버만들기()·main() — @[0b88d7d](https://github.com/itdice/erp-migration-project/commit/0b88d7d)
+- [src/정산.py](../../src/정산.py) settle() — @[2ec9411](https://github.com/itdice/erp-migration-project/commit/2ec9411) (이름 영문화)
+- [src/조회.py](../../src/조회.py) query_orders() — @[2ec9411](https://github.com/itdice/erp-migration-project/commit/2ec9411) (이름 영문화)
+- [src/서버.py](../../src/서버.py) is_valid_period()·format_rate()·render_table()·render_page()·do_GET()·make_server()·main() — @[2ec9411](https://github.com/itdice/erp-migration-project/commit/2ec9411) (이름 영문화)

@@ -82,3 +82,5 @@ id: SPEC-003
 
 - [src/저장.py](../../src/저장.py) 저장()·_지금() — @[0b88d7d](https://github.com/itdice/erp-migration-project/commit/0b88d7d)
 - [src/서버.py](../../src/서버.py) do_POST()·검증()·이미_있음()·오류기록()·JSON응답()·서버만들기()·main() — @[1227325](https://github.com/itdice/erp-migration-project/commit/1227325)
+- [src/저장.py](../../src/저장.py) save_order()·_now() — @[2ec9411](https://github.com/itdice/erp-migration-project/commit/2ec9411) (이름 영문화)
+- [src/서버.py](../../src/서버.py) do_POST()·validate()·order_exists()·record_error()·send_json()·make_server()·main() — @[2ec9411](https://github.com/itdice/erp-migration-project/commit/2ec9411) (이름 영문화)

@@ -111,7 +111,7 @@ flowchart TB
 
 <sup>¹ IT-02·03은 수신 구현 뒤에 작성해 구현 전 실패 기록이 없다.</sup>
 
-근거 기록: [구현전](wiki/4_증빙/구현전.md) · [단위시험](wiki/4_증빙/단위시험.md) · [연계시험](wiki/4_증빙/연계시험.md) (통합 커밋 `1227325`에서 자동 6건 통과)
+근거 기록: [구현전](wiki/4_증빙/구현전.md) · [단위시험](wiki/4_증빙/단위시험.md) · [연계시험](wiki/4_증빙/연계시험.md) (커밋 `2ec9411`에서 자동 6건 통과)
 
 ## 4. 확정한 업무 규칙
 
@@ -173,6 +173,8 @@ AI가 빠르게 만드는 만큼, 멋대로 정하지 않도록 [CLAUDE.md](CLAU
 
 `wiki/` 안의 번호 폴더는 작업 단계 순서다: `1_분석` → `2_설계` → `3_구현` → `4_증빙` → `5_변경` → `6_납품` (아직 없는 폴더는 해당 교시에 생긴다). Obsidian으로 열면 링크를 따라 다니기 편하다.
 
+코드의 파일 이름은 한글이고, 그 안의 함수·변수·클래스 이름은 영어다. 주석과 화면·로그 문구는 한글이다.
+
 ## 7. 직접 실행해 보기
 
 Python 표준 라이브러리만 쓴다(3.13.9에서 확인). 아래 명령은 저장소 루트의 PowerShell 기준이다.
@@ -188,7 +190,7 @@ python -m unittest discover -s tests -v
 **화면 띄우기** — 처음 한 번만, 주문 1건이 든 실습 DB를 만든다.
 
 ```powershell
-python -c "import sqlite3,pathlib; pathlib.Path('실행').mkdir(exist_ok=True); c=sqlite3.connect('실행/erp.sqlite3'); c.executescript(pathlib.Path('wiki/2_설계/DB-001.sql').read_text(encoding='utf-8')); c.close(); from src.저장 import 저장; 저장('실행/erp.sqlite3', {'order_id':'O1004','order_date':'2026-11-04','amount':1005,'discount_bps':1000,'status':'COMPLETED'})"
+python -c "import sqlite3,pathlib; pathlib.Path('실행').mkdir(exist_ok=True); c=sqlite3.connect('실행/erp.sqlite3'); c.executescript(pathlib.Path('wiki/2_설계/DB-001.sql').read_text(encoding='utf-8')); c.close(); from src.저장 import save_order; save_order('실행/erp.sqlite3', {'order_id':'O1004','order_date':'2026-11-04','amount':1005,'discount_bps':1000,'status':'COMPLETED'})"
 ```
 
 ```powershell
