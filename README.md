@@ -35,7 +35,7 @@ AI 코딩 도구(Claude Code)와 함께 작은 ERP 기능 하나를 **고객 문
 ## 2. 만드는 시스템
 
 ```mermaid
-flowchart LR
+flowchart TB
     OMS["OMS<br/>(외부 주문시스템)"] -->|"POST /api/orders"| API["수신·입력 검증"]
     API -->|"정상 201"| CALC["정산 계산<br/>src/정산.py"]
     API -->|"중복 409 · 오류 400"| REJ["거부"]
@@ -58,14 +58,20 @@ flowchart LR
 ### 고객 원문에서 납품까지
 
 ```mermaid
-flowchart LR
-    A["① 고객 원문<br/>PDF · Excel · Word"] --> B["② 질의<br/>문서끼리 다른 점"]
-    B --> C["③ 결정<br/>회의록"]
-    C --> D["④ 설계<br/>SPEC · UI · DB · IF"]
-    D --> E["⑤ 실패하는 시험"]
-    E --> F["⑥ 구현"]
-    F --> G["⑦ 통과 기록"]
-    G --> H["⑧ 변경 · 납품"]
+flowchart TB
+    subgraph UP["무엇을 만들지 정한다"]
+        direction LR
+        A["① 고객 원문<br/>PDF · Excel · Word"] --> B["② 질의<br/>문서끼리 다른 점"]
+        B --> C["③ 결정<br/>회의록"]
+        C --> D["④ 설계<br/>SPEC · UI · DB · IF"]
+    end
+    subgraph DOWN["만들고 증명한다"]
+        direction LR
+        E["⑤ 실패하는 시험"] --> F["⑥ 구현"]
+        F --> G["⑦ 통과 기록"]
+        G --> H["⑧ 변경 · 납품"]
+    end
+    UP --> DOWN
 ```
 
 요구 하나마다 [요구 페이지](wiki/요구사항/) 한 장이 위 단계의 링크를 모두 모은다.
