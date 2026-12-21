@@ -81,3 +81,4 @@ id: SPEC-003
 → 파일·함수·커밋:
 
 - [src/저장.py](../../src/저장.py) 저장()·_지금() — @[0b88d7d](https://github.com/itdice/erp-migration-project/commit/0b88d7d)
+- [src/서버.py](../../src/서버.py) do_POST()·검증()·이미_있음()·오류기록()·JSON응답()·서버만들기()·main() — @[1227325](https://github.com/itdice/erp-migration-project/commit/1227325)
