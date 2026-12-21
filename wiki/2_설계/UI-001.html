@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>UI-001 주문정산관리 (시안)</title>
+<style>
+body{font-family:"Malgun Gothic",sans-serif;margin:24px;color:#1f2937;background:#fff}
+h1{font-size:20px;margin:0 0 4px} .note{color:#6b7280;font-size:12px;margin:0 0 16px}
+form{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:8px;font-size:13px}
+label{display:flex;flex-direction:column;gap:4px} input,select,button{font:inherit;padding:4px 8px}
+.pending{font-size:12px;color:#92400e;background:#fef3c7;padding:4px 8px;display:inline-block;margin-bottom:12px}
+table{border-collapse:collapse;width:100%;font-size:14px} th,td{border:1px solid #d1d5db;padding:6px 10px}
+th{background:#f3f4f6} .num{text-align:right;font-variant-numeric:tabular-nums} .txt{text-align:left} tfoot td{font-weight:bold;background:#f9fafb}
+</style></head><body>
+<h1>주문정산관리</h1>
+<p class="note">UI-001 정적 시안 — 표본 4건(주문4건.json). 실제 업무 코드가 아니며 버튼은 동작하지 않는다.</p>
+<form>
+<label>주문일(부터)<input type="date"></label><label>주문일(까지)<input type="date"></label>
+<label>주문상태<select><option>전체</option><option>완료</option><option>취소</option></select></label>
+<button type="button">조회</button>
+</form>
+<div class="pending">임시 결정(Q-005): 조회 조건(주문일 범위·주문상태)은 고객 확인 전</div>
+<table>
+<thead><tr><th>주문번호</th><th>주문상태</th><th>주문금액(원)</th><th>할인율</th><th>할인금액(원)</th><th>정산금액(원)</th></tr></thead>
+<tbody>
+<tr><td class="txt">O1001</td><td class="txt">완료</td><td class="num">100,000</td><td class="num">0%</td><td class="num">0</td><td class="num">100,000</td></tr>
+<tr><td class="txt">O1002</td><td class="txt">완료</td><td class="num">150,000</td><td class="num">10%</td><td class="num">15,000</td><td class="num">135,000</td></tr>
+<tr><td class="txt">O1003</td><td class="txt">취소</td><td class="num">90,000</td><td class="num">5%</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td class="txt">O1004</td><td class="txt">완료</td><td class="num">1,005</td><td class="num">10%</td><td class="num">101</td><td class="num">904</td></tr>
+</tbody>
+<tfoot><tr><td class="txt" colspan="2">합계 (4건)</td><td class="num">341,005</td><td></td><td class="num">15,101</td><td class="num">235,904</td></tr></tfoot>
+</table>
+</body></html>

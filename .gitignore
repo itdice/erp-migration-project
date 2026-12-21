@@ -1,0 +1,15 @@
+# 지급물(raw/)과 고객 문서 사본(processed/)은 Git에 넣지 않는다 — 외부 저장소에 고객 문서가 올라가면 안 된다.
+# wiki/·src/·tests/·tools/는 넣는다. 위키의 processed/ 링크는 로컬 보관함에서만 열린다.
+raw/
+processed/
+# 실행 잔여물
+실행/
+*.sqlite3*
+*.log
+__pycache__/
+.venv/
+# 개인 설정·비밀값
+.env*
+.mcp.json
+.claude/settings.local.json
+.obsidian/
