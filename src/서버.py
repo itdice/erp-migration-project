@@ -43,7 +43,7 @@ tfoot td{{font-weight:bold;background:#f9fafb}}
 <label>주문상태<select name="status">{options}</select></label>
 <button type="submit">조회</button>
 </form>
-<div class="pending">임시 결정(Q-005): 조회 조건(주문일 범위·주문상태)은 고객 확인 전</div>
+<div class="pending">임시 결정(Q-005·Q-009): 조회 조건(주문일 범위·주문상태)과 주문일 열은 고객 확인 전</div>
 {body}
 </body></html>
 """
@@ -68,10 +68,11 @@ def format_rate(bps):
 
 
 def render_table(result):
-    """UI-001 · MAP-001 / SPEC-001 · SPEC-002 — 여섯 열과 합계 행을 그린다."""
+    """UI-001 · MAP-001 / SPEC-001 · SPEC-002 — 일곱 열과 합계 행을 그린다. 주문일 열은 임시 결정(Q-009)."""
     rows_html = "".join(
         "<tr>"
         f'<td class="txt">{escape(row["order_id"])}</td>'
+        f'<td class="txt">{escape(row["order_date"])}</td>'
         f'<td class="txt">{escape(STATUS_LABELS.get(row["status"], row["status"]))}</td>'
         f'<td class="num">{row["amount"]:,}</td>'
         f'<td class="num">{format_rate(row["discount_bps"])}</td>'
@@ -81,14 +82,14 @@ def render_table(result):
         for row in result["rows"]
     )
     if not result["rows"]:
-        rows_html = '<tr><td class="txt" colspan="6">조회된 주문이 없습니다.</td></tr>\n'
+        rows_html = '<tr><td class="txt" colspan="7">조회된 주문이 없습니다.</td></tr>\n'
 
     total = result["total"]
     return (
-        "<table><thead><tr><th>주문번호</th><th>주문상태</th><th>주문금액(원)</th><th>할인율</th>"
+        "<table><thead><tr><th>주문번호</th><th>주문일</th><th>주문상태</th><th>주문금액(원)</th><th>할인율</th>"
         "<th>할인금액(원)</th><th>정산금액(원)</th></tr></thead>\n"
         f"<tbody>\n{rows_html}</tbody>\n"
-        f'<tfoot><tr><td class="txt" colspan="2">합계 ({total["count"]}건)</td>'
+        f'<tfoot><tr><td class="txt" colspan="3">합계 ({total["count"]}건)</td>'
         f'<td class="num">{total["amount"]:,}</td><td></td>'
         f'<td class="num">{total["discount_amount"]:,}</td>'
         f'<td class="num">{total["net_amount"]:,}</td></tr></tfoot></table>'

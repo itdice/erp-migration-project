@@ -2,7 +2,7 @@
 UT-01,자동,REQ-001,"O1004: amount 1005, discount_bps 1000, status COMPLETED","할인액 101원, 정산액 904원",python -m unittest tests/test_정산.py,초안의 100원·905원을 M-01 안건1/P7 결정에 따라 수정
 UT-02,자동,REQ-002,"O1003: amount 90000, discount_bps 500, status CANCELLED","원금 90000과 상태 CANCELLED 보존, 할인액 0, 정산액 0",python -m unittest tests/test_정산.py,
 UT-03,자동,REQ-003,같은 order_id 2회 저장 / 정산 저장 중 강제 실패,"중복은 기존 행 유지, 실패 시 TB_ORDER에도 행이 남지 않음",python -m unittest tests/test_저장.py,
-IT-01,자동,"REQ-001, REQ-002, REQ-003",주문4건.json을 POST /api/orders로 한 건씩 전송 후 GET / 조회,"201 4회, TB_ORDER 4행, TB_SETTLEMENT 4행, 화면 여섯 열에 ID별 값 표시",python -m unittest tests/test_연계.py,표시 항목 6개는 교육용 모의 결정(Q-005). TB_SETTLEMENT 이름·구조는 3교시 설계 승인 대상
+IT-01,자동,"REQ-001, REQ-002, REQ-003",주문4건.json을 POST /api/orders로 한 건씩 전송 후 GET / 조회,"201 4회, TB_ORDER 4행, TB_SETTLEMENT 4행, 화면 일곱 열에 ID별 값 표시",python -m unittest tests/test_연계.py,표시 항목 6개는 교육용 모의 결정(Q-005). TB_SETTLEMENT 이름·구조는 3교시 설계 승인 대상. 개정(승인 6): 주문일 열은 임시 모의 결정(Q-009)이며 여섯 열에서 일곱 열로 바꿈
 IT-02,자동,REQ-003,O1004를 한 번 더 POST,"409, 기존 원금 1005와 정산액 904 유지, 행 수 변동 없음",python -m unittest tests/test_연계.py,
 IT-03,자동,REQ-003,"오류주문.json(음수), 필드 누락, 잘못된 날짜, 잘못된 상태, 잘못된 JSON, order_id 30자와 31자","400, 두 테이블 모두 4행 유지, 오류 로그 기록. 30자는 201, 31자는 400",python -m unittest tests/test_연계.py,길이 경계는 별도 DB에서 확인. 잘못된 날짜·상태 입력 추가(M-03 안건2/P12)
 MT-01,수동,"REQ-001, REQ-002",브라우저에서 전체·완료·취소·2026-11-03 하루·빈 기간 조회,"전체 4건 정산 합계 235904, 완료 3건 235904, 취소 1건 원금 90000 정산 0, 11-03은 취소 1건, 빈 기간은 안내 문구, 전체 조회 합계 주문금액 341005·할인금액 15101, 취소 주문 상태 ""취소"", 할인율 O1001 0%·O1002 10%·O1003 5%·O1004 10%",확인자가 직접 관찰하고 URL·시각·버전 기록,"사람이 관찰한 값만 기록. 전제: 주문일 조회 조건은 임시 모의 결정(Q-005, 고객 확인 전), 빈 기간 안내 문구(요구 근거 없음). 보완: M-02 안건1/P9·안건2/P13, M-01 안건2/P12"

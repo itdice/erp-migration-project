@@ -1,6 +1,6 @@
 ﻿JSON 필드,형식,DB 테이블.열,화면 항목,근거 SPEC
 order_id,문자열 1~30자,TB_ORDER.order_id · TB_SETTLEMENT.order_id,UI-001 주문번호,SPEC-003
-order_date,YYYY-MM-DD,TB_ORDER.order_date,"표시 안 함 (조회 조건, Q-005 임시 결정)",SPEC-003
+order_date,YYYY-MM-DD,TB_ORDER.order_date,"UI-001 주문일 (Q-009 임시 결정), 조회 조건 (Q-005 임시 결정)",SPEC-003
 amount,0 이상 정수,TB_ORDER.amount,UI-001 주문금액,SPEC-003
 discount_bps,0~10000 정수,TB_ORDER.discount_bps,UI-001 할인율,SPEC-003
 status,COMPLETED·CANCELLED,TB_ORDER.status,UI-001 주문상태,SPEC-003

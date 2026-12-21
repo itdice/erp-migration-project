@@ -17,7 +17,7 @@ def query_orders(db_path, start_date=None, end_date=None, status=None):
         rows = [
             dict(row)
             for row in conn.execute(
-                "SELECT o.order_id, o.status, o.amount, o.discount_bps, s.discount_amount, s.net_amount "
+                "SELECT o.order_id, o.order_date, o.status, o.amount, o.discount_bps, s.discount_amount, s.net_amount "
                 "FROM TB_ORDER AS o JOIN TB_SETTLEMENT AS s ON s.order_id = o.order_id "
                 "WHERE (:start_date IS NULL OR o.order_date >= :start_date) "
                 "AND (:end_date IS NULL OR o.order_date <= :end_date) "

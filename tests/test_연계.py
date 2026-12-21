@@ -1,6 +1,6 @@
 """IT-01 연계 통합 검사 (wiki/2_설계/IT-001.md). 주문은 반드시 HTTP로 보내고 DB와 화면까지 본다.
 
-기대값: 응답·행 수는 검사기준.csv IT-01, 화면 여섯 열의 ID별 값은 승인된 시안 wiki/2_설계/UI-001.html.
+기대값: 응답·행 수는 검사기준.csv IT-01, 화면 일곱 열의 ID별 값은 승인된 시안 wiki/2_설계/UI-001.html.
 """
 import json
 import re
@@ -21,12 +21,12 @@ DB_SCHEMA = ROOT / "wiki" / "2_설계" / "DB-001.sql"
 SAMPLE_ORDERS = ROOT / "raw" / "연계" / "주문4건.json"
 TEST_DB_DIR = ROOT / "실행" / "시험"
 
-# UI-001.html 23~26행(시안)의 여섯 열: 주문번호, 주문상태, 주문금액, 할인율, 할인금액, 정산금액
+# UI-001.html 23~26행(시안)의 일곱 열: 주문번호, 주문일(Q-009 임시 결정), 주문상태, 주문금액, 할인율, 할인금액, 정산금액
 EXPECTED_ROWS = [
-    ["O1001", "완료", "100,000", "0%", "0", "100,000"],
-    ["O1002", "완료", "150,000", "10%", "15,000", "135,000"],
-    ["O1003", "취소", "90,000", "5%", "0", "0"],
-    ["O1004", "완료", "1,005", "10%", "101", "904"],
+    ["O1001", "2026-11-01", "완료", "100,000", "0%", "0", "100,000"],
+    ["O1002", "2026-11-02", "완료", "150,000", "10%", "15,000", "135,000"],
+    ["O1003", "2026-11-03", "취소", "90,000", "5%", "0", "0"],
+    ["O1004", "2026-11-04", "완료", "1,005", "10%", "101", "904"],
 ]
 
 
@@ -49,7 +49,7 @@ def http_request(url, body=None):
 
 
 def screen_rows(html):
-    """IT-001 — GET / 본문의 tbody에서 행마다 여섯 칸의 글자를 꺼낸다."""
+    """IT-001 — GET / 본문의 tbody에서 행마다 일곱 칸의 글자를 꺼낸다."""
     tbody = re.search(r"<tbody>(.*?)</tbody>", html, re.S)
     if not tbody:
         return []
@@ -110,7 +110,7 @@ class OrderIntakeTest(unittest.TestCase):
 
         code, html = http_request(self.base_url + "/")
         self.assertEqual(code, 200, "GET / 응답 코드")
-        self.assertEqual(screen_rows(html), EXPECTED_ROWS, "화면 여섯 열")
+        self.assertEqual(screen_rows(html), EXPECTED_ROWS, "화면 일곱 열")
 
 
 class OrderErrorTest(unittest.TestCase):
