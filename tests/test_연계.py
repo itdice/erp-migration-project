@@ -21,7 +21,7 @@ DB_SCHEMA = ROOT / "wiki" / "2_설계" / "DB-001.sql"
 SAMPLE_ORDERS = ROOT / "raw" / "연계" / "주문4건.json"
 TEST_DB_DIR = ROOT / "실행" / "시험"
 
-# UI-001.html 23~26행(시안)의 일곱 열: 주문번호, 주문일(Q-009 임시 결정), 주문상태, 주문금액, 할인율, 할인금액, 정산금액
+# UI-001.html 23~26행(시안)의 일곱 열: 주문번호, 주문일(Q-009 모의 승인), 주문상태, 주문금액, 할인율, 할인금액, 정산금액
 EXPECTED_ROWS = [
     ["O1001", "2026-11-01", "완료", "100,000", "0%", "0", "100,000"],
     ["O1002", "2026-11-02", "완료", "150,000", "10%", "15,000", "135,000"],
@@ -162,6 +162,63 @@ class OrderErrorTest(unittest.TestCase):
             return []
         return self.error_log.read_text(encoding="utf-8").splitlines()
 
+
+    def test_IT_01_round_display_keep_bps(self):
+        """승인 11 Q-005·007·009 — 표시와 계산을 분리한다."""
+        order = dict(json.loads(SAMPLE_ORDERS.read_text(encoding="utf-8"))[0],
+                     amount=10000, discount_bps=550)
+        self.assertEqual(self.post(order)[0], 201)
+        code, html = http_request(self.base_url + "/")
+        self.assertEqual(code, 200)
+        self.assertEqual(screen_rows(html)[0][4:], ["6%", "550", "9,450"])
+        self.assertEqual(self.stored_row(order["order_id"])[1], 550)
+        self.assertFalse("임시 결정" in html, "임시 안내가 남아 있음")
+
+    def test_IT_03_media_type(self):
+        """승인 11 Q-013 — 누락·불일치는 저장 없이 415를 기록한다."""
+        from http.client import HTTPConnection
+        order = json.loads(SAMPLE_ORDERS.read_text(encoding="utf-8"))[0]
+        for i, media in enumerate(("text/plain", None), 1):
+            with self.subTest(media=media):
+                order["order_id"] = f"TYPE-{i}"
+                headers = {"Content-Type": media} if media else {}
+                with closing(HTTPConnection(self.base_url.split("//")[1], timeout=5)) as conn:
+                    conn.request("POST", "/api/orders", json.dumps(order), headers)
+                    response = conn.getresponse()
+                    self.assertEqual(response.status, 415)
+                    self.assertIn("Content-Type", response.read().decode())
+                self.assertEqual(self.row_counts(), (0, 0))
+                self.assertEqual(len(self.log_lines()), i)
+                self.assertEqual(self.log_lines()[-1].split("\t")[1:3], ["415", "-"])
+                self.assertIn("Content-Type", self.log_lines()[-1])
+        request = urllib.request.Request(self.base_url + "/api/orders",
+                                         json.dumps(order).encode(),
+                                         {"Content-Type": "Application/JSON; charset=UTF-8"})
+        with urllib.request.urlopen(request, timeout=5) as response:
+            self.assertEqual(response.status, 201)
+
+    def test_IT_03_storage_error_log(self):
+        """승인 11 Q-010 — 두 저장 실패 경로에서 500 로그와 롤백을 확인한다."""
+        order = json.loads(SAMPLE_ORDERS.read_text(encoding="utf-8"))[0]
+        with closing(sqlite3.connect(self.db_path)) as db:
+            db.execute("CREATE TRIGGER reject BEFORE INSERT ON TB_SETTLEMENT "
+                       "BEGIN SELECT RAISE(ABORT, 'private_detail'); END")
+        for i, reason in enumerate(("제약 위반", "OperationalError"), 1):
+            with self.subTest(reason=reason):
+                if i == 2:
+                    with closing(sqlite3.connect(self.db_path)) as db:
+                        db.execute("ALTER TABLE TB_SETTLEMENT RENAME COLUMN settled_at TO calculated_at")
+                code, body = self.post(order)
+                self.assertEqual(code, 500)
+                self.assertEqual(json.loads(body), {"errors": ["저장 실패"]})
+                self.assertEqual(self.row_counts(), (0, 0))
+                self.assertEqual(len(self.log_lines()), i)
+                line = self.log_lines()[-1]
+                self.assertEqual(line.split("\t")[1:3], ["500", json.dumps(order["order_id"])])
+                self.assertIn(reason, line)
+                self.assertNotIn("private_detail", line)
+                self.assertNotIn("discount_bps", line)
+
     def test_IT_02_duplicate_order_returns_409_and_keeps_amount(self):
         """IT-02 — O1004를 한 번 더 POST (같은 내용, 그리고 금액만 바꾼 내용)."""
         self.post_sample_orders()
@@ -176,7 +233,7 @@ class OrderErrorTest(unittest.TestCase):
                 self.assertEqual(self.row_counts(), (4, 4), "행 수 변동 없음")
                 self.assertEqual(self.stored_row("O1004"), before, "기존 원금 1005·정산액 904와 저장 시각 유지")
 
-        self.assertEqual(self.log_lines(), [], "409는 오류 로그에 남기지 않음 (Q-008 임시)")
+        self.assertEqual(self.log_lines(), [], "409는 오류 로그에 남기지 않음 (Q-008 모의 승인)")
 
     def test_IT_03_invalid_input_returns_400_is_not_saved_and_is_logged(self):
         """IT-03 — 음수(오류주문.json), 필드 누락, 잘못된 날짜·상태, 잘못된 JSON."""

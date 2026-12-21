@@ -33,7 +33,6 @@ body{{font-family:"Malgun Gothic",sans-serif;margin:24px;color:#1f2937;backgroun
 h1{{font-size:20px;margin:0 0 16px}}
 form{{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:8px;font-size:13px}}
 label{{display:flex;flex-direction:column;gap:4px}} input,select,button{{font:inherit;padding:4px 8px}}
-.pending{{font-size:12px;color:#92400e;background:#fef3c7;padding:4px 8px;display:inline-block;margin-bottom:12px}}
 table{{border-collapse:collapse;width:100%;font-size:14px}} th,td{{border:1px solid #d1d5db;padding:6px 10px}}
 th{{background:#f3f4f6}} .num{{text-align:right;font-variant-numeric:tabular-nums}} .txt{{text-align:left}}
 tfoot td{{font-weight:bold;background:#f9fafb}}
@@ -45,7 +44,6 @@ tfoot td{{font-weight:bold;background:#f9fafb}}
 <label>주문상태<select name="status">{options}</select></label>
 <button type="submit">조회</button>
 </form>
-<div class="pending">임시 결정(Q-005·Q-009): 조회 조건(주문일 범위·주문상태)과 주문일 열은 고객 확인 전</div>
 {body}
 </body></html>
 """
@@ -65,12 +63,12 @@ def is_valid_period(start_date, end_date):
 
 
 def format_rate(bps):
-    """UI-001 · MAP-001 / SPEC-001 — bps를 정수 백분율로 표시한다. 소수는 반올림(임시, Q-007)."""
+    """UI-001 · MAP-001 / SPEC-001 — bps를 정수 백분율로 표시한다. 소수는 반올림(Q-007)."""
     return f"{(bps + 50) // 100}%"
 
 
 def render_table(result):
-    """UI-001 · MAP-001 / SPEC-001 · SPEC-002 — 일곱 열과 합계 행을 그린다. 주문일 열은 임시 결정(Q-009)."""
+    """UI-001 · MAP-001 / SPEC-001 · SPEC-002 — 일곱 열과 합계 행을 그린다. 주문일 열은 모의 결정(Q-009)."""
     rows_html = "".join(
         "<tr>"
         f'<td class="txt">{escape(row["order_id"])}</td>'
@@ -163,13 +161,15 @@ class Handler(BaseHTTPRequestHandler):
     """UI-001 · MAP-001 · IF-001 / SPEC-001 · SPEC-002 · SPEC-003 — GET / 화면과 POST /api/orders 수신을 처리한다."""
 
     def do_POST(self):
-        """SPEC-003 / IF-001 / M-03 안건 2 — POST /api/orders: 검증 → 중복 판정 → 저장 → 201·409·400 응답.
-
-        400은 사유를 오류 로그에 남기고, 409는 남기지 않는다(Q-008 임시). 중복이 아닌 저장 실패는
-        500으로 응답하고 두 테이블 모두 저장하지 않는다(임시 모의 결정, 5-06 승인).
-        """
+        """SPEC-003 / IF-001 / 승인 11 — 400·415·500은 로그에 남기고 409는 기존 값을 보존한다."""
         if urlsplit(self.path).path != "/api/orders":
             self.send_error(HTTPStatus.NOT_FOUND)
+            return
+
+        if self.headers.get_content_type() != "application/json":
+            reasons = ["Content-Type은 application/json이어야 합니다"]
+            self.record_error(None, reasons, HTTPStatus.UNSUPPORTED_MEDIA_TYPE)
+            self.send_json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"errors": reasons})
             return
 
         length = int(self.headers.get("Content-Length") or 0)
@@ -203,29 +203,36 @@ class Handler(BaseHTTPRequestHandler):
                     return
             except sqlite3.Error:
                 pass
-            logging.exception("주문 저장 실패 (제약 위반)")
-            self.send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"errors": ["저장 실패"]})
+            self.storage_failure(order["order_id"], "제약 위반")
             return
-        except Exception:
-            logging.exception("주문 저장 실패")  # 내부 내용은 응답에 보이지 않고 로그에만 남긴다.
-            self.send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"errors": ["저장 실패"]})
+        except Exception as error:
+            self.storage_failure(order["order_id"], type(error).__name__)
             return
 
         self.send_json(HTTPStatus.CREATED, {"order_id": order["order_id"]})
 
-    def record_error(self, order_id, reasons):
-        """SPEC-003 / IF-001 / M-03 안건 2 — 400 한 건을 한 줄로 남긴다: 수신 시각, 응답 코드, order_id, 사유. 요청 본문은 남기지 않는다."""
+    def storage_failure(self, order_id, reason):
+        """SPEC-003 / IF-001 / 승인 11 Q-010 — 저장 실패 유형만 연계 로그에 남긴다."""
+        logging.exception("주문 저장 실패")
+        self.record_error(order_id, ["저장 실패", reason], HTTPStatus.INTERNAL_SERVER_ERROR)
+        self.send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"errors": ["저장 실패"]})
+
+    def record_error(self, order_id, reasons, status=HTTPStatus.BAD_REQUEST):
+        """SPEC-003 / IF-001 / 승인 11 — 요청 본문 없이 시각·응답 코드·주문번호·사유를 기록한다."""
         line = "\t".join([
             datetime.now().astimezone().isoformat(timespec="seconds"),
-            "400",
+            str(status.value),
             json.dumps(order_id, ensure_ascii=False) if order_id is not None else "-",
             json.dumps(reasons, ensure_ascii=False),
         ])
-        with self.server.log_lock:
-            log_path = Path(self.server.error_log_path)
-            log_path.parent.mkdir(parents=True, exist_ok=True)
-            with open(log_path, "a", encoding="utf-8") as file:
-                file.write(line + "\n")
+        try:
+            with self.server.log_lock:
+                log_path = Path(self.server.error_log_path)
+                log_path.parent.mkdir(parents=True, exist_ok=True)
+                with open(log_path, "a", encoding="utf-8") as file:
+                    file.write(line + "\n")
+        except OSError:
+            logging.exception("연계 오류 로그 쓰기 실패")
 
     def send_json(self, status_code, content):
         """SPEC-003 / IF-001 — 응답 본문을 UTF-8 JSON으로 보낸다."""
@@ -278,7 +285,7 @@ def main():
     parser = argparse.ArgumentParser(description="주문정산 조회 화면과 주문 수신 (로컬 전용)")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--db", default=str(DEFAULT_DB))
-    parser.add_argument("--log", default=str(DEFAULT_ERROR_LOG), help="400 연계 오류 로그 파일")
+    parser.add_argument("--log", default=str(DEFAULT_ERROR_LOG), help="400·415·500 연계 오류 로그 파일")
     args = parser.parse_args()
 
     with make_server(args.db, args.port, args.log) as server:
