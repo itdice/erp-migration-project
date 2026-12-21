@@ -84,3 +84,5 @@ id: SPEC-001
 - [src/정산.py](../../src/정산.py) settle() — @[2ec9411](https://github.com/itdice/erp-migration-project/commit/2ec9411) (이름 영문화)
 - [src/조회.py](../../src/조회.py) query_orders() — @[2ec9411](https://github.com/itdice/erp-migration-project/commit/2ec9411) (이름 영문화)
 - [src/서버.py](../../src/서버.py) is_valid_period()·format_rate()·render_table()·render_page()·do_GET()·make_server()·main() — @[2ec9411](https://github.com/itdice/erp-migration-project/commit/2ec9411) (이름 영문화)
+- [src/조회.py](../../src/조회.py) query_orders() — @[c5f7642](https://github.com/itdice/erp-migration-project/commit/c5f7642) (주문일 열)
+- [src/서버.py](../../src/서버.py) render_table() — @[c5f7642](https://github.com/itdice/erp-migration-project/commit/c5f7642) (주문일 열)
